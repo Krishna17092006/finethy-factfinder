@@ -23,9 +23,17 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 ];
 
+// Replit (and any other reverse proxy) serves the app on its own hostname, so
+// Next.js has to accept Server Action requests that arrive with that Origin.
+const proxyHosts = ["*.replit.dev", "*.replit.app", "*.repl.co"];
+
 const nextConfig = {
   serverExternalPackages: ["@prisma/client", "@react-pdf/renderer"],
   poweredByHeader: false,
+  allowedDevOrigins: proxyHosts,
+  experimental: {
+    serverActions: { allowedOrigins: proxyHosts },
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

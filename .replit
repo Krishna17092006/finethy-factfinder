@@ -1,0 +1,21 @@
+# Replit configuration for FINETHY Fact-Finder
+# Press Run, then open the webview URL in a NEW TAB (the app blocks being
+# framed, so Replit's inline preview pane stays blank by design).
+
+modules = ["nodejs-20"]
+entrypoint = "src/app/page.tsx"
+
+run = "npm run replit"
+
+[nix]
+channel = "stable-24_05"
+
+[[ports]]
+localPort = 3000
+externalPort = 80
+
+[deployment]
+# Reserved VM, not Autoscale: the SQLite file needs a disk that stays put.
+deploymentTarget = "gce"
+build = ["sh", "-c", "npm ci && npm run replit:rebuild"]
+run = ["sh", "-c", "npm run replit:serve"]

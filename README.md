@@ -102,6 +102,35 @@ npm start            # port 3000; put HTTPS in front (Caddy, Nginx, or the host'
 - If the app ever runs on more than one server, move to PostgreSQL and replace
   the in-memory rate limiter (`src/lib/rate-limit.ts`).
 
+### Replit (quickest way to share a link)
+
+A repl has a real disk, so SQLite works. The repo carries a `.replit` file, so:
+
+1. Replit → **Create App** → **Import from GitHub** → this repository.
+2. **Tools → Secrets**, add:
+
+   | Key | Value |
+   | --- | --- |
+   | `DATABASE_URL` | `file:./dev.db` |
+   | `ADVISOR_USERNAME` | your advisor login |
+   | `ADVISOR_PASSWORD` | a long password |
+   | `SESSION_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | `ADVISOR_EMAIL` | inbox for new reports (optional) |
+
+   `APP_URL` is not needed: the repl's own hostname is used automatically, so the
+   client links you copy are already the public ones.
+3. Press **Run**. The first run installs, builds and starts the app (a few minutes);
+   later runs start in seconds.
+4. Open the webview URL **in a new tab**. The inline preview pane stays blank on
+   purpose: the app sends `X-Frame-Options: DENY`, so it refuses to be framed.
+5. Sign in at `/advisor`, create a client link, and send that link.
+
+The repl starts with an **empty database** (`prisma/dev.db` is git-ignored), so no
+client data leaves this machine. A free repl sleeps when idle and wakes when the
+link is opened; for an always-on address use **Deploy → Reserved VM** (`.replit`
+already targets it, because Autoscale has no persistent disk for SQLite).
+
+
 ## How it is built
 
 | Area | Files |
