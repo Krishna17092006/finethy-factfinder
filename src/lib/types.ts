@@ -226,33 +226,17 @@ export const EMERGENCY_FUND_OPTIONS = [
 ] as const;
 
 /**
- * Asset classes the client is asked about in the "Your investment experience"
- * step. The point is depth of prior experience, which is a real input to how
- * much risk someone can sensibly be guided toward: someone who has only ever
- * held an FD is in a different place from someone who has ridden equity through
- * a crash.
+ * The five asset classes the client is asked about in the "Your investment
+ * experience" step. A plain multi-select: tick each one you have invested in
+ * before. Stored in `investmentExperience`.
  */
-export const INVESTMENT_CLASSES = [
-  { id: "realEstate", label: "Real estate", hint: "Property bought as an investment" },
-  { id: "stocks", label: "Direct stocks", hint: "Shares you picked yourself" },
-  { id: "equityMF", label: "Equity mutual funds", hint: "SIPs or lump sums in equity funds" },
-  { id: "debtMF", label: "Debt mutual funds", hint: "Debt / bond funds" },
-  { id: "intlEquity", label: "International equity", hint: "US or global stocks and funds" },
-  { id: "commodities", label: "Gold & silver", hint: "Physical, digital, or gold/silver funds" },
-  { id: "bondsFD", label: "Bonds & fixed deposits", hint: "FDs, government or corporate bonds" },
-  { id: "crypto", label: "Crypto", hint: "Bitcoin, other coins" },
+export const INVESTMENT_OPTIONS = [
+  "Real estate",
+  "Stocks",
+  "Debt mutual funds",
+  "International equity",
+  "Commodities (gold & silver)",
 ] as const;
-
-export type InvestmentClassId = (typeof INVESTMENT_CLASSES)[number]["id"];
-
-/** How much the client has done in an asset class. Order matters: it is used as a 0/1/2 depth score. */
-export const EXPERIENCE_LEVELS = [
-  { id: "never", label: "Never" },
-  { id: "little", label: "A little" },
-  { id: "lot", label: "Experienced" },
-] as const;
-
-export type ExperienceLevelId = (typeof EXPERIENCE_LEVELS)[number]["id"];
 
 export const INVESTMENT_EXPERIENCE_OPTIONS = [
   "Real estate",

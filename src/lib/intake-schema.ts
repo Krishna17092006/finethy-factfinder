@@ -138,7 +138,6 @@ export const INTAKE_FIELDS = {
 
   // Section G: risk
   investmentExperience: jsonText,
-  investmentExperienceLevels: jsonText, // { [classId]: "never"|"little"|"lot" }
   riskQ1: int(1, 5),
   riskQ2: int(1, 5),
   riskQ3: int(1, 5),

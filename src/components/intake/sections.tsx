@@ -9,11 +9,10 @@ import { isValidEmail } from "@/lib/validators";
 import { RISK_QUESTIONS, RISK_Q15, RISK_STEPS, Q3_NO_HISTORY_LABEL } from "@/config/questions";
 import {
   DEPENDENT_TYPE_OPTIONS,
-  EXPERIENCE_LEVELS,
   GOAL_TYPES,
   HEALTH_INSURANCE_TYPES,
   HOUSE_STATUS_OPTIONS,
-  INVESTMENT_CLASSES,
+  INVESTMENT_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   OCCUPATION_TYPES,
 } from "@/lib/types";
@@ -117,60 +116,22 @@ export function SectionWhoYouAre({ data, update, errors = {} }: SectionProps) {
  * existing report and PDF, which read the list, keep working unchanged.
  */
 export function SectionInvestmentExperience({ data, update }: SectionProps) {
-  const levels = readObject<Record<string, string>>(data.investmentExperienceLevels);
-
-  const setLevel = (classId: string, levelId: string, label: string) => {
-    const nextLevels = { ...levels, [classId]: levelId };
-    const list = INVESTMENT_CLASSES.filter((c) => nextLevels[c.id] && nextLevels[c.id] !== "never").map((c) => c.label);
-    update({
-      investmentExperienceLevels: JSON.stringify(nextLevels),
-      investmentExperience: JSON.stringify(list),
-    });
-    void label;
-  };
-
+  const selected = readList(data.investmentExperience);
   return (
     <div className="space-y-6">
       <SectionIntro>
-        Which of these have you invested in before, and how much? There are no right answers — this just tells your
-        advisor where you are starting from. Leave a row untouched if it does not apply.
+        Which of these have you invested in before? Tick all that apply. There are no right answers — this just tells
+        your advisor where you are starting from. Leave them all unticked if none apply.
       </SectionIntro>
 
-      <div className="divide-y divide-brand-border rounded-lg border border-brand-border">
-        {INVESTMENT_CLASSES.map((c) => {
-          const current = levels[c.id] ?? null;
-          return (
-            <div key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="font-semibold text-brand-darkText">{c.label}</p>
-                {c.hint ? <p className="text-sm text-brand-mutedText">{c.hint}</p> : null}
-              </div>
-              <div role="radiogroup" aria-label={c.label} className="flex shrink-0 gap-2">
-                {EXPERIENCE_LEVELS.map((lvl) => {
-                  const on = current === lvl.id;
-                  return (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => setLevel(c.id, lvl.id, c.label)}
-                      className={cn(
-                        "min-h-10 rounded-full border px-4 text-[14px] font-medium transition-colors",
-                        on
-                          ? "border-brand-blue bg-brand-blue text-white"
-                          : "border-brand-border bg-white text-brand-darkText hover:border-brand-blue",
-                      )}
-                    >
-                      {lvl.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <ChipGroup
+        options={INVESTMENT_OPTIONS}
+        selected={selected}
+        onToggle={(opt) => {
+          const next = selected.includes(opt) ? selected.filter((x) => x !== opt) : [...selected, opt];
+          update({ investmentExperience: JSON.stringify(next) });
+        }}
+      />
     </div>
   );
 }

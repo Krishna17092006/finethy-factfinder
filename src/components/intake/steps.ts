@@ -78,10 +78,10 @@ const RISK_ONLY_STEPS: StepDef[] = [
   {
     id: "experience",
     title: "Your investment experience",
-    // Optional: a ✓ once at least one asset class has been answered.
+    // Optional: a ✓ once at least one option is ticked.
     isComplete: (d) => {
       try {
-        return Object.keys(JSON.parse(d.investmentExperienceLevels || "{}")).length > 0;
+        return JSON.parse(d.investmentExperience || "[]").length > 0;
       } catch {
         return false;
       }

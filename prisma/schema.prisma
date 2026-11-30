@@ -172,7 +172,6 @@ model Submission {
   // SECTION G: Risk Tolerance
   // ========================================
   investmentExperience   String?  // JSON array of types invested in
-  investmentExperienceLevels String? // JSON object { classId: "never"|"little"|"lot" }
   riskQ1                 Int?
   riskQ2                 Int?
   riskQ3                 Int?

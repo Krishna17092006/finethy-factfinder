@@ -1,7 +1,6 @@
 import React from "react";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { RISK_QUESTIONS, RISK_Q15, Q3_NO_HISTORY_LABEL } from "@/config/questions";
-import { EXPERIENCE_LEVELS, INVESTMENT_CLASSES } from "@/lib/types";
 import { riskBand } from "@/lib/risk";
 import type { AnalysisResult } from "@/lib/types";
 
@@ -60,22 +59,6 @@ export function RiskOnlyPDF({ submission, analysis, date }: { submission: any; a
     }
   })();
 
-  const experienceRows: Array<{ label: string; level: string }> = (() => {
-    try {
-      const levels = (typeof submission.investmentExperienceLevels === "string"
-        ? JSON.parse(submission.investmentExperienceLevels)
-        : submission.investmentExperienceLevels) as Record<string, string> | null;
-      if (!levels) return [];
-      const labelFor = (id: string) => EXPERIENCE_LEVELS.find((l) => l.id === id)?.label ?? id;
-      return INVESTMENT_CLASSES.filter((c) => levels[c.id] && levels[c.id] !== "never").map((c) => ({
-        label: c.label,
-        level: labelFor(levels[c.id]),
-      }));
-    } catch {
-      return [];
-    }
-  })();
-
   const noHistory = submission.riskQ3NoHistory === true || submission.riskQ3_neutral === true;
   const extraNote = clean(submission[RISK_Q15.key]) || clean(submission.meetingTopics);
 
@@ -103,17 +86,8 @@ export function RiskOnlyPDF({ submission, analysis, date }: { submission: any; a
         </View>
 
         <View style={{ marginBottom: 14 }}>
-          <Text style={styles.label}>INVESTMENT EXPERIENCE</Text>
-          {experienceRows.length ? (
-            experienceRows.map((r) => (
-              <View key={r.label} style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 2 }}>
-                <Text style={{ fontSize: 9.5, color: "#1f2733" }}>{r.label}</Text>
-                <Text style={{ fontSize: 9.5, fontWeight: "bold", color: "#16233a" }}>{r.level}</Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.value}>{experience.length ? experience.join(", ") : "None recorded"}</Text>
-          )}
+          <Text style={styles.label}>INVESTED IN BEFORE</Text>
+          <Text style={styles.value}>{experience.length ? experience.join(", ") : "None recorded"}</Text>
         </View>
 
         <View style={styles.scoreBox}>
