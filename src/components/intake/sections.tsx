@@ -43,6 +43,67 @@ export interface SectionProps {
 const money = (n: number) => `₹${formatIndianNumber(Math.round(n))}`;
 
 /* ================================================================== */
+/* 0. Who you are (risk-only mode)                                     */
+/* ================================================================== */
+
+/**
+ * The whole of step 1 in risk-only mode. Only the name is required: the point
+ * of the questionnaire is the risk answers, so nothing else is asked for.
+ */
+export function SectionWhoYouAre({ data, update, errors = {} }: SectionProps) {
+  return (
+    <div className="space-y-7">
+      <SectionIntro>
+        The questions that follow are about how you think about money and about
+        risk. There are no money amounts to look up and no documents needed.
+      </SectionIntro>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field label="Full name" htmlFor="fullName" required error={errors.fullName}>
+          <TextInput
+            id="fullName"
+            autoComplete="name"
+            value={data.fullName}
+            onChange={(v) => update({ fullName: v })}
+            aria-invalid={!!errors.fullName || undefined}
+            aria-describedby={errors.fullName ? "fullName-error" : undefined}
+          />
+        </Field>
+        <Field label="Mobile number" htmlFor="mobile" hint="Optional." error={errors.mobile}>
+          <TextInput
+            id="mobile"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="10-digit number"
+            maxLength={10}
+            value={data.mobile}
+            filter={(v) => v.replace(/\D/g, "").slice(0, 10)}
+            onChange={(v) => update({ mobile: v })}
+            aria-invalid={!!errors.mobile || undefined}
+            aria-describedby={errors.mobile ? "mobile-error" : undefined}
+          />
+        </Field>
+        <Field
+          label="Email"
+          htmlFor="email"
+          hint="Optional."
+          error={data.email && !isValidEmail(data.email) ? "This email address looks incomplete." : null}
+        >
+          <TextInput
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={data.email}
+            onChange={(v) => update({ email: v })}
+          />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
 /* 1. You and your family                                              */
 /* ================================================================== */
 

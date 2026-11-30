@@ -48,6 +48,25 @@ export function calculateRiskProfile(submission: any): RiskProfileResult {
   // ---------------------------------------------------------------
   // 2. CAPACITY: the tightest constraint wins
   // ---------------------------------------------------------------
+  // Capacity is built from hard facts. A risk-only questionnaire collects none
+  // of them, and then capacity must not be guessed: without this check every
+  // such client would be capped at 40 ("uncertain emergency reserves") and
+  // MIN(capacity, tolerance) would hand back the same wrong band every time.
+  // `deriveData` fills missing numbers with 0, so a zero proves nothing: only a
+  // non-empty string or a positive number counts as actually answered.
+  const str = (v: unknown) => typeof v === "string" && v.trim() !== "";
+  const num = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  const capacityAssessed =
+    str(submission.dateOfBirth) ||
+    str(submission.occupationType) ||
+    str(submission.maritalStatus) ||
+    str(submission.ownHouseStatus) ||
+    num(submission.householdAnnualIncome) ||
+    num(submission.grossAnnualIncome) ||
+    num(submission.monthlyExpenses) ||
+    num(submission.totalDependents) ||
+    (Array.isArray(submission.goalsList) && submission.goalsList.length > 0);
+
   let capacityScore = 100;
   let capacityConstraint = "No significant constraints.";
   const track = (score: number, reason: string) => {
@@ -57,68 +76,76 @@ export function calculateRiskProfile(submission: any): RiskProfileResult {
     }
   };
 
-  // Age
-  const age = calculateAge(submission.dateOfBirth) ?? 35;
-  if (age > 65) track(20, "Limited by age and reduced time horizon for recovery.");
-  else if (age > 55) track(40, "Approaching retirement restricts equity exposure.");
-  else if (age > 45) track(60, "Mid-career horizon moderates capacity.");
-  else track(90, "Young age provides a long runway to absorb volatility.");
+  if (capacityAssessed) {
+    // Age
+    const age = calculateAge(submission.dateOfBirth) ?? 35;
+    if (age > 65) track(20, "Limited by age and reduced time horizon for recovery.");
+    else if (age > 55) track(40, "Approaching retirement restricts equity exposure.");
+    else if (age > 45) track(60, "Mid-career horizon moderates capacity.");
+    else track(90, "Young age provides a long runway to absorb volatility.");
 
-  // Horizon: longest goal with a real target year
-  const thisYear = new Date().getFullYear();
-  const years: number[] = Array.isArray(submission.goalsList)
-    ? submission.goalsList
-        .map((g: { targetYear?: unknown }) => g?.targetYear)
-        .filter((y: unknown): y is number => typeof y === "number" && Number.isFinite(y))
-    : [];
-  if (years.length > 0) {
-    const maxHorizon = Math.max(...years) - thisYear;
-    if (maxHorizon <= 3) track(20, "Very short time horizon limits risk capacity.");
-    else if (maxHorizon <= 7) track(50, "Medium time horizon moderates capacity.");
-    else track(85, "Long time horizon provides high capacity.");
+    // Horizon: longest goal with a real target year
+    const thisYear = new Date().getFullYear();
+    const years: number[] = Array.isArray(submission.goalsList)
+      ? submission.goalsList
+          .map((g: { targetYear?: unknown }) => g?.targetYear)
+          .filter((y: unknown): y is number => typeof y === "number" && Number.isFinite(y))
+      : [];
+    if (years.length > 0) {
+      const maxHorizon = Math.max(...years) - thisYear;
+      if (maxHorizon <= 3) track(20, "Very short time horizon limits risk capacity.");
+      else if (maxHorizon <= 7) track(50, "Medium time horizon moderates capacity.");
+      else track(85, "Long time horizon provides high capacity.");
+    }
+
+    // Income stability
+    const occupation: string = submission.occupationType || "";
+    if (occupation.includes("Business") || occupation.includes("Self-Employed")) {
+      track(50, "Variable business income moderates risk capacity.");
+    } else if (occupation.includes("Salaried")) {
+      track(85, "Stable salaried income supports capacity.");
+    }
+
+    // Emergency fund: the same derived ratio the health table shows
+    const efRatio = submission.emergencyFundRatio;
+    if (efRatio === undefined || efRatio === null) track(40, "Limited by uncertain emergency reserves.");
+    else if (efRatio < 1) track(15, "Critically limited by lack of emergency fund.");
+    else if (efRatio < 3) track(35, "Limited by insufficient emergency reserves.");
+    else if (efRatio < 6) track(60, "Moderate emergency fund provides adequate capacity.");
+    else track(85, "Strong emergency reserves provide high capacity.");
+
+    // Savings capacity and EMI burden: household income, exactly as the health
+    // table computes them (savings rate / EMI burden rows), so the capacity
+    // constraint text can never contradict the table.
+    const income = submission.householdAnnualIncome || submission.grossAnnualIncome || 0;
+    const expenses = submission.monthlyExpenses || 0;
+    const emi = submission.totalMonthlyEMIs || 0;
+    if (income > 0) {
+      const monthly = income / 12;
+      const savingsRate = ((monthly - expenses - emi) / monthly) * 100;
+      if (savingsRate < 10) track(20, "Low savings rate limits ability to absorb shocks.");
+      else if (savingsRate < 20) track(50, "Moderate savings rate provides average capacity.");
+      else track(85, "Strong savings rate provides high capacity.");
+
+      const emiRatio = (emi / monthly) * 100;
+      if (emiRatio > 50) track(20, "Severely restricted by very high EMI burden.");
+      else if (emiRatio > 40) track(40, "Restricted by high debt obligations.");
+      else if (emiRatio > 30) track(60, "Moderate debt load slightly limits capacity.");
+      else track(85, "Low debt burden supports high capacity.");
+    }
+
+    // Dependents
+    const dependents = submission.totalDependents || 0;
+    if (dependents > 3) track(40, "High number of financial dependents reduces capacity.");
+    else if (dependents > 1) track(60, "Financial obligations to dependents moderate capacity.");
+    else track(85, "Few dependents supports higher capacity.");
+  } else {
+    // Nothing to measure against, so tolerance stands alone rather than being
+    // trimmed by an invented capacity.
+    capacityScore = toleranceScore;
+    capacityConstraint =
+      "Not assessed. This was a risk-only questionnaire, so the facts capacity is built from were not collected. Confirm age, income stability, emergency fund, obligations and time horizon in the meeting before acting on this score.";
   }
-
-  // Income stability
-  const occupation: string = submission.occupationType || "";
-  if (occupation.includes("Business") || occupation.includes("Self-Employed")) {
-    track(50, "Variable business income moderates risk capacity.");
-  } else if (occupation.includes("Salaried")) {
-    track(85, "Stable salaried income supports capacity.");
-  }
-
-  // Emergency fund: the same derived ratio the health table shows
-  const efRatio = submission.emergencyFundRatio;
-  if (efRatio === undefined || efRatio === null) track(40, "Limited by uncertain emergency reserves.");
-  else if (efRatio < 1) track(15, "Critically limited by lack of emergency fund.");
-  else if (efRatio < 3) track(35, "Limited by insufficient emergency reserves.");
-  else if (efRatio < 6) track(60, "Moderate emergency fund provides adequate capacity.");
-  else track(85, "Strong emergency reserves provide high capacity.");
-
-  // Savings capacity and EMI burden: household income, exactly as the health
-  // table computes them (savings rate / EMI burden rows), so the capacity
-  // constraint text can never contradict the table.
-  const income = submission.householdAnnualIncome || submission.grossAnnualIncome || 0;
-  const expenses = submission.monthlyExpenses || 0;
-  const emi = submission.totalMonthlyEMIs || 0;
-  if (income > 0) {
-    const monthly = income / 12;
-    const savingsRate = ((monthly - expenses - emi) / monthly) * 100;
-    if (savingsRate < 10) track(20, "Low savings rate limits ability to absorb shocks.");
-    else if (savingsRate < 20) track(50, "Moderate savings rate provides average capacity.");
-    else track(85, "Strong savings rate provides high capacity.");
-
-    const emiRatio = (emi / monthly) * 100;
-    if (emiRatio > 50) track(20, "Severely restricted by very high EMI burden.");
-    else if (emiRatio > 40) track(40, "Restricted by high debt obligations.");
-    else if (emiRatio > 30) track(60, "Moderate debt load slightly limits capacity.");
-    else track(85, "Low debt burden supports high capacity.");
-  }
-
-  // Dependents
-  const dependents = submission.totalDependents || 0;
-  if (dependents > 3) track(40, "High number of financial dependents reduces capacity.");
-  else if (dependents > 1) track(60, "Financial obligations to dependents moderate capacity.");
-  else track(85, "Few dependents supports higher capacity.");
 
   // ---------------------------------------------------------------
   // 3. FINAL SCORE
@@ -141,14 +168,17 @@ export function calculateRiskProfile(submission: any): RiskProfileResult {
   // 5. GAP INSIGHT
   // ---------------------------------------------------------------
   let gapInsight = "Willingness and ability are aligned.";
-  if (toleranceScore - capacityScore > 15) {
+  if (!capacityAssessed) {
+    gapInsight =
+      "Only willingness was measured. Whether the client can afford to take this much risk is still an open question.";
+  } else if (toleranceScore - capacityScore > 15) {
     gapInsight = `Willing to take more risk than the current financial position supports. The constraint is: ${capacityConstraint} Worth addressing before increasing equity exposure.`;
   } else if (capacityScore - toleranceScore > 15) {
     gapInsight =
       "Financially able to take more risk than they are currently comfortable with. Likely to benefit from education and a gradual increase rather than an immediate one.";
   }
 
-  return { capacityScore, toleranceScore, finalScore, capacityConstraint, consistencyWarning, gapInsight };
+  return { capacityScore, toleranceScore, finalScore, capacityConstraint, consistencyWarning, gapInsight, capacityAssessed };
 }
 
 /** Band names used across the web report and the PDF. */

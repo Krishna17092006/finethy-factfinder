@@ -9,6 +9,9 @@ profile, questions to raise) on the web and as a branded PDF.
 - **Advisors** sign in at `/advisor` to create links, review reports, take notes
   and download PDFs.
 
+> **Risk-only mode is currently on.** The site asks for a name and the 14 risk
+> questions, nothing else. See [Risk-only mode](#risk-only-mode).
+
 ## Quick start (Windows, macOS or Linux)
 
 Requires Node.js 20 or newer.
@@ -62,6 +65,35 @@ The PDF letterhead contains the firm's PAN and GSTIN, so it is **not** in this
 repository. Put the letterhead PDF at `private/letterhead.pdf` (the folder is
 git-ignored), or point `LETTERHEAD_PDF` at it. Without it, reports are generated
 without the letterhead.
+
+## Risk-only mode
+
+`src/config/mode.ts` holds one switch:
+
+```ts
+export const RISK_ONLY: boolean = true;   // false = the full fact-finder
+```
+
+**On (the default today)** the client answers 5 steps: their name, the 14 risk
+questions in three screens, and the wrap-up. Family, income, assets, loans,
+insurance and goals are not asked. The mobile number becomes optional (a number
+that *is* typed must still be a valid 10 digits), the advisor report shows the
+risk profile and the client's answers only, and the PDF is the one-page
+`RiskOnlyPDF` instead of the full report.
+
+**Why capacity disappears in this mode.** The risk score is normally
+`MIN(capacity, tolerance)`, and capacity is built from age, income stability,
+emergency fund, savings rate, EMI burden, dependents and time horizon — all of
+which live in the sections risk-only mode does not ask. Rather than guess them,
+`calculateRiskProfile` sets `capacityAssessed: false` and reports **tolerance
+alone**. Without that, the missing emergency-fund figure would peg capacity at
+40 for every client and `MIN()` would return the same "Balanced" verdict no
+matter what anyone answered. The report and the PDF both say capacity was not
+assessed, so the number is never mistaken for a full profile.
+
+**Turning it off** restores all 10 steps, the 13 health measures, the advisor
+brief and the full PDF. Nothing is deleted when it is on — the sections, engines
+and templates are all still there. Flip the flag and rebuild.
 
 ## Checks and tests
 

@@ -14,6 +14,7 @@ import {
   SanityAlerts,
   Snapshot,
 } from "@/components/advisor/ReportSections";
+import { RISK_ONLY } from "@/config/mode";
 import { prisma } from "@/lib/db";
 import { getAnalysis } from "@/lib/analysis-cache";
 import { deriveData } from "@/lib/derive";
@@ -70,42 +71,49 @@ export default async function SubmissionReportPage({ params }: { params: Promise
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-6">
-            <SanityAlerts flags={analysis.sanityFlags ?? []} />
-            <Snapshot analysis={analysis} />
-
-            <Panel title="Advisor brief" id="brief">
-              <p className="whitespace-pre-wrap leading-relaxed text-brand-darkText">{analysis.advisorBrief.replace(/Rs\. /g, "₹")}</p>
-            </Panel>
-
-            <Panel title={`Needs attention (${analysis.redCount} red, ${analysis.yellowCount} yellow)`} id="attention">
-              <AttentionList metrics={analysis.metrics} />
-            </Panel>
-
-            {analysis.questionsToRaise.length ? (
-              <Panel title="Questions to raise in the meeting" id="questions">
-                <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-brand-mutedText">
-                  {analysis.questionsToRaise.map((q, i) => (
-                    <li key={i} className="pl-1 leading-relaxed text-brand-darkText">
-                      {q.replace(/Rs\. /g, "₹")}
-                    </li>
-                  ))}
-                </ol>
-              </Panel>
-            ) : null}
-
-            <Panel title="Financial health check" id="health">
-              <MetricsTable metrics={analysis.metrics} />
-            </Panel>
-
+            {/* Risk-only mode collects no money facts, so every panel built on
+                them (snapshot, brief, flags, health table, breakdown) is left
+                out rather than shown empty. */}
             {analysis.riskProfile ? (
               <Panel title="Risk profile" id="risk">
                 <RiskProfileView profile={analysis.riskProfile} />
               </Panel>
             ) : null}
 
-            <Panel title="Where the money is" id="money">
-              <Breakdown analysis={analysis} />
-            </Panel>
+            {RISK_ONLY ? null : (
+              <>
+                <SanityAlerts flags={analysis.sanityFlags ?? []} />
+                <Snapshot analysis={analysis} />
+
+                <Panel title="Advisor brief" id="brief">
+                  <p className="whitespace-pre-wrap leading-relaxed text-brand-darkText">{analysis.advisorBrief.replace(/Rs\. /g, "₹")}</p>
+                </Panel>
+
+                <Panel title={`Needs attention (${analysis.redCount} red, ${analysis.yellowCount} yellow)`} id="attention">
+                  <AttentionList metrics={analysis.metrics} />
+                </Panel>
+
+                {analysis.questionsToRaise.length ? (
+                  <Panel title="Questions to raise in the meeting" id="questions">
+                    <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-brand-mutedText">
+                      {analysis.questionsToRaise.map((q, i) => (
+                        <li key={i} className="pl-1 leading-relaxed text-brand-darkText">
+                          {q.replace(/Rs\. /g, "₹")}
+                        </li>
+                      ))}
+                    </ol>
+                  </Panel>
+                ) : null}
+
+                <Panel title="Financial health check" id="health">
+                  <MetricsTable metrics={analysis.metrics} />
+                </Panel>
+
+                <Panel title="Where the money is" id="money">
+                  <Breakdown analysis={analysis} />
+                </Panel>
+              </>
+            )}
 
             <Panel title="Everything the client told us" id="answers">
               <ClientAnswers sub={derived} />

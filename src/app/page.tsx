@@ -1,9 +1,10 @@
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { StartButton } from "@/components/site/StartButton";
+import { RISK_ONLY } from "@/config/mode";
 import { startIntake } from "./actions";
 
-const TOPICS = [
+const FULL_TOPICS = [
   { title: "You and your family", detail: "Who depends on your income" },
   { title: "Income and expenses", detail: "Rough monthly figures are fine" },
   { title: "What you own", detail: "Savings, funds, property, gold" },
@@ -13,6 +14,14 @@ const TOPICS = [
   { title: "How you think about money", detail: "14 quick multiple-choice questions" },
   { title: "Wrap-up", detail: "Anything you want to talk about" },
 ];
+
+const RISK_TOPICS = [
+  { title: "Who you are", detail: "Just your name, so we know whose answers these are" },
+  { title: "How you think about money", detail: "14 quick multiple-choice questions" },
+  { title: "Wrap-up", detail: "Anything you want to talk about" },
+];
+
+const TOPICS = RISK_ONLY ? RISK_TOPICS : FULL_TOPICS;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ busy?: string }> }) {
   const { busy } = await searchParams;
@@ -24,11 +33,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:pb-24 lg:pt-24">
           <div className="max-w-xl">
             <h1 className="font-wide text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] sm:text-6xl">
-              Before we meet, tell us where you stand.
+              {RISK_ONLY ? "Before we meet, tell us how you see risk." : "Before we meet, tell us where you stand."}
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-brand-bodyText">
-              Answer a few short questions about your money so your FINETHY advisor can prepare a personal review
-              before your consultation. It takes about 10 minutes, and approximate answers are perfectly fine.
+              {RISK_ONLY
+                ? "Answer 14 short multiple-choice questions about how you think about money and risk, so your FINETHY advisor knows where to start. It takes about 5 minutes. There are no amounts to look up and no documents needed."
+                : "Answer a few short questions about your money so your FINETHY advisor can prepare a personal review before your consultation. It takes about 10 minutes, and approximate answers are perfectly fine."}
             </p>
 
             {busy ? (

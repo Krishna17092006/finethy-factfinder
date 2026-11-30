@@ -1,3 +1,4 @@
+import { RISK_ONLY } from "@/config/mode";
 import { z } from "zod";
 import { isValidMobile } from "./validators";
 
@@ -194,11 +195,19 @@ export function sanitizeIntakePayload(body: unknown): SanitizeResult {
 
 export { isValidMobile } from "./validators";
 
-/** Required before a client can submit. Returns a user-facing message or null. */
+/**
+ * Required before a client can submit. Returns a user-facing message or null.
+ *
+ * In risk-only mode the mobile number is optional (the form does not ask for it
+ * as a required field), but a number that was typed still has to be valid.
+ */
 export function submissionProblem(merged: Record<string, unknown>): string | null {
   const name = typeof merged.fullName === "string" ? merged.fullName.trim() : "";
   if (name.length < 2) return "Please enter your full name (step 1).";
-  if (!isValidMobile(merged.mobile)) return "Please enter a valid 10-digit mobile number (step 1).";
+  const mobileGiven = String(merged.mobile ?? "").trim().length > 0;
+  if ((!RISK_ONLY || mobileGiven) && !isValidMobile(merged.mobile)) {
+    return "Please enter a valid 10-digit mobile number (step 1).";
+  }
   if (merged.consentGiven !== true) return "Please tick the consent box to submit.";
   return null;
 }

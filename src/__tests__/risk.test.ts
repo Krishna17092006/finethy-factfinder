@@ -110,3 +110,38 @@ describe('Risk Engine', () => {
     expect(profile.consistencyWarning).toContain('inconsistency');
   });
 });
+
+describe('Risk-only submissions (no financial facts)', () => {
+  const riskOnly = (score: number) => {
+    const sub: Record<string, unknown> = { fullName: 'Risk Only' };
+    for (let i = 1; i <= 14; i++) sub[`riskQ${i}`] = score;
+    return calculateRiskProfile(deriveData(sub));
+  };
+
+  it('does not invent a capacity score', () => {
+    const profile = riskOnly(5);
+    expect(profile.capacityAssessed).toBe(false);
+    expect(profile.capacityConstraint).toContain('Not assessed');
+  });
+
+  it('leaves tolerance untrimmed instead of capping everyone at 40', () => {
+    const profile = riskOnly(5);
+    expect(profile.toleranceScore).toBe(100);
+    // The bug this guards: with no emergency-fund figure, capacity used to be
+    // forced to 40 and MIN(capacity, tolerance) handed back 40 for every
+    // risk-only client, whatever they answered.
+    expect(profile.finalScore).toBe(profile.toleranceScore);
+  });
+
+  it('still separates a conservative client from an aggressive one', () => {
+    expect(riskOnly(1).finalScore).toBeLessThan(riskOnly(5).finalScore);
+  });
+
+  it('keeps assessing capacity when the financial facts are there', () => {
+    const profile = calculateRiskProfile(
+      deriveData({ fullName: 'Full', dateOfBirth: '1990-01-01', occupationType: 'Salaried', riskQ1: 5 }),
+    );
+    expect(profile.capacityAssessed).toBe(true);
+    expect(profile.capacityConstraint).not.toContain('Not assessed');
+  });
+});

@@ -1,6 +1,8 @@
 import React from 'react';
 import { renderToBuffer, Font } from '@react-pdf/renderer';
 import { FactFinderPDF } from '@/components/report/FactFinderPDF';
+import { RiskOnlyPDF } from '@/components/report/RiskOnlyPDF';
+import { RISK_ONLY } from '@/config/mode';
 import { AnalysisResult } from '@/lib/types';
 import { deriveData } from '@/lib/derive';
 import path from 'path';
@@ -9,7 +11,15 @@ import fs from 'fs';
 
 let fontsRegistered = false;
 
-export async function generatePdfBuffer(submission: any, analysis: AnalysisResult): Promise<Buffer> {
+/**
+ * `riskOnly` defaults to the app's mode. Tests pass it explicitly so the
+ * full-report layout stays covered whichever mode the app is built in.
+ */
+export async function generatePdfBuffer(
+  submission: any,
+  analysis: AnalysisResult,
+  { riskOnly = RISK_ONLY }: { riskOnly?: boolean } = {}
+): Promise<Buffer> {
   if (!fontsRegistered) {
     try {
       const regularPath = path.join(process.cwd(), 'public', 'fonts', 'NotoSans-Regular.ttf');
@@ -38,8 +48,14 @@ export async function generatePdfBuffer(submission: any, analysis: AnalysisResul
   
   const derivedSub = { ...submission, ...deriveData(submission) };
   
+  // Risk-only mode never collects the money facts the full report is built
+  // from, so it gets its own one-page report instead of empty tables.
   const pdfStream = await renderToBuffer(
-    <FactFinderPDF submission={derivedSub} analysis={analysis} date={today} />
+    riskOnly ? (
+      <RiskOnlyPDF submission={derivedSub} analysis={analysis} date={today} />
+    ) : (
+      <FactFinderPDF submission={derivedSub} analysis={analysis} date={today} />
+    )
   );
   
   try {

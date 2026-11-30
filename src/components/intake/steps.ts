@@ -1,4 +1,5 @@
 import { RISK_QUESTIONS, RISK_STEPS } from "@/config/questions";
+import { RISK_ONLY } from "@/config/mode";
 import { isValidMobile } from "@/lib/validators";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,7 +29,7 @@ export const LOAN_TOGGLES = ["hasHomeLoan", "hasCarLoan", "hasPersonalLoan", "ha
 
 const riskKeys = (i: number) => RISK_STEPS[i].keys;
 
-export const STEPS: StepDef[] = [
+const FULL_STEPS: StepDef[] = [
   {
     id: "personal",
     title: "You and your family",
@@ -67,5 +68,17 @@ export const STEPS: StepDef[] = [
   { id: "risk3", title: "How you think about money (3 of 3)", isComplete: (d) => allAnswered(d, riskKeys(2)) },
   { id: "wrapup", title: "Wrap-up", isComplete: (d) => d.consentGiven === true },
 ];
+
+/**
+ * Risk-only mode: just enough to know whose answers these are, then the risk
+ * questions. No family, income, assets, loans, insurance or goals.
+ */
+const RISK_ONLY_STEPS: StepDef[] = [
+  { id: "whoyouare", title: "Who you are", isComplete: (d) => answered(d.fullName) },
+  ...FULL_STEPS.filter((s) => s.id.startsWith("risk")),
+  FULL_STEPS[FULL_STEPS.length - 1],
+];
+
+export const STEPS: StepDef[] = RISK_ONLY ? RISK_ONLY_STEPS : FULL_STEPS;
 
 export const TOTAL_RISK_QUESTIONS = RISK_QUESTIONS.length;

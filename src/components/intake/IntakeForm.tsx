@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { isValidMobile } from "@/lib/validators";
 import { parseDateOfBirth } from "@/lib/utils";
 import { STEPS, type FormData } from "./steps";
+import { RISK_ONLY } from "@/config/mode";
 import {
   SectionAssets,
   SectionGoals,
@@ -18,6 +19,7 @@ import {
   SectionLiabilities,
   SectionPersonal,
   SectionRisk,
+  SectionWhoYouAre,
   SectionWrapUp,
 } from "./sections";
 
@@ -174,16 +176,22 @@ export function IntakeForm({ token, initial }: { token: string; initial: FormDat
       ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [step]);
 
+  // Risk-only mode asks for a name so the advisor knows whose answers these
+  // are; the mobile number is optional there, but still has to be valid if the
+  // client types one.
   const personalErrors = (d: FormData) => {
     const e: Record<string, string> = {};
     if (!d.fullName || String(d.fullName).trim().length < 2) e.fullName = "Enter your full name.";
-    if (!isValidMobile(d.mobile)) e.mobile = "Enter a 10-digit mobile number, for example 98450 12345.";
+    const mobileGiven = String(d.mobile ?? "").trim().length > 0;
+    if ((!RISK_ONLY || mobileGiven) && !isValidMobile(d.mobile)) {
+      e.mobile = "Enter a 10-digit mobile number, for example 98450 12345.";
+    }
     if (d.dateOfBirth && !parseDateOfBirth(d.dateOfBirth)) e.dateOfBirth = "Use the format DD/MM/YYYY, for example 22/08/1982.";
     return e;
   };
 
   const onNext = () => {
-    if (step === 0) {
+    if (STEPS[step].id === "whoyouare" || STEPS[step].id === "personal") {
       const e = personalErrors(data);
       if (Object.keys(e).length) {
         setErrors(e);
@@ -198,7 +206,7 @@ export function IntakeForm({ token, initial }: { token: string; initial: FormDat
     const e = personalErrors(data);
     if (Object.keys(e).length) {
       setErrors(e);
-      toast.error("Please check your name and mobile number on step 1.");
+      toast.error(RISK_ONLY ? "Please enter your name on step 1." : "Please check your name and mobile number on step 1.");
       goTo(0);
       return;
     }
@@ -237,11 +245,24 @@ export function IntakeForm({ token, initial }: { token: string; initial: FormDat
             {data.fullName ? `Namaste, ${String(data.fullName).split(/\s+/)[0]}.` : "Namaste."}
           </h1>
           <p className="mt-5 text-lg leading-relaxed">
-            This form helps your FINETHY advisor understand your financial picture before you meet. There are 10 short
-            steps. Most people finish in about 10 minutes.
+            {RISK_ONLY ? (
+              <>
+                This short questionnaire helps your FINETHY advisor understand how you think about risk before you meet.
+                There are {STEPS.length} steps. Most people finish in about 5 minutes.
+              </>
+            ) : (
+              <>
+                This form helps your FINETHY advisor understand your financial picture before you meet. There are{" "}
+                {STEPS.length} short steps. Most people finish in about 10 minutes.
+              </>
+            )}
           </p>
           <ul className="mt-6 space-y-2 text-brand-bodyText">
-            <li>Approximate answers are perfectly fine. You don&apos;t need any documents.</li>
+            <li>
+              {RISK_ONLY
+                ? "There is no right answer. Pick the one closest to what you would really do."
+                : "Approximate answers are perfectly fine. You don’t need any documents."}
+            </li>
             <li>Your answers save as you go. You can close this page and continue later on this device.</li>
             <li>Only the FINETHY team sees what you share.</li>
           </ul>
@@ -301,16 +322,17 @@ export function IntakeForm({ token, initial }: { token: string; initial: FormDat
         </h1>
 
         <div className="mt-6 rounded-xl border border-brand-border bg-white p-4 shadow-[0_1px_2px_rgba(27,36,51,0.06)] sm:p-7">
-          {step === 0 && <SectionPersonal data={data} update={update} errors={errors} />}
-          {step === 1 && <SectionIncome data={data} update={update} />}
-          {step === 2 && <SectionAssets data={data} update={update} />}
-          {step === 3 && <SectionLiabilities data={data} update={update} />}
-          {step === 4 && <SectionInsurance data={data} update={update} />}
-          {step === 5 && <SectionGoals data={data} update={update} />}
-          {step === 6 && <SectionRisk part={0} data={data} update={update} />}
-          {step === 7 && <SectionRisk part={1} data={data} update={update} />}
-          {step === 8 && <SectionRisk part={2} data={data} update={update} />}
-          {step === 9 && <SectionWrapUp data={data} update={update} errors={errors} />}
+          {current.id === "whoyouare" && <SectionWhoYouAre data={data} update={update} errors={errors} />}
+          {current.id === "personal" && <SectionPersonal data={data} update={update} errors={errors} />}
+          {current.id === "income" && <SectionIncome data={data} update={update} />}
+          {current.id === "assets" && <SectionAssets data={data} update={update} />}
+          {current.id === "liabilities" && <SectionLiabilities data={data} update={update} />}
+          {current.id === "insurance" && <SectionInsurance data={data} update={update} />}
+          {current.id === "goals" && <SectionGoals data={data} update={update} />}
+          {current.id === "risk1" && <SectionRisk part={0} data={data} update={update} />}
+          {current.id === "risk2" && <SectionRisk part={1} data={data} update={update} />}
+          {current.id === "risk3" && <SectionRisk part={2} data={data} update={update} />}
+          {current.id === "wrapup" && <SectionWrapUp data={data} update={update} errors={errors} />}
         </div>
 
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-brand-border bg-white px-4 pt-3 sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0">

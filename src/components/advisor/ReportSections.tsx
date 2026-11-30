@@ -126,17 +126,38 @@ export function MetricsTable({ metrics }: { metrics: HealthMetricResult[] }) {
 }
 
 export function RiskProfileView({ profile }: { profile: RiskProfileResult }) {
-  const bars = [
-    { label: "Recommended risk level", hint: "The lower of the two scores below", value: profile.finalScore, strong: true },
-    { label: "Ability to take risk (capacity)", hint: profile.capacityConstraint, value: profile.capacityScore },
-    { label: "Willingness to take risk (tolerance)", hint: "From the 14 questionnaire answers", value: profile.toleranceScore },
-  ];
+  // When capacity was never measured, showing a capacity bar (and a
+  // "recommended level" derived from it) would be inventing a number.
+  const assessed = profile.capacityAssessed !== false;
+  const bars = assessed
+    ? [
+        { label: "Recommended risk level", hint: "The lower of the two scores below", value: profile.finalScore, strong: true },
+        { label: "Ability to take risk (capacity)", hint: profile.capacityConstraint, value: profile.capacityScore },
+        { label: "Willingness to take risk (tolerance)", hint: "From the 14 questionnaire answers", value: profile.toleranceScore },
+      ]
+    : [
+        {
+          label: "Willingness to take risk (tolerance)",
+          hint: "From the 14 questionnaire answers",
+          value: profile.toleranceScore,
+          strong: true,
+        },
+      ];
+  const headlineScore = assessed ? profile.finalScore : profile.toleranceScore;
   return (
     <div className="space-y-5">
       <p className="text-brand-darkText">
-        <span className="font-wide text-2xl font-bold">{riskBand(profile.finalScore)}</span>
-        <span className="tabular ml-2 text-brand-mutedText">score {profile.finalScore} of 100</span>
+        <span className="font-wide text-2xl font-bold">{riskBand(headlineScore)}</span>
+        <span className="tabular ml-2 text-brand-mutedText">
+          {assessed ? "score" : "tolerance"} {headlineScore} of 100
+        </span>
       </p>
+      {assessed ? null : (
+        <p className="flex gap-2 rounded-lg border border-health-yellow-line bg-health-yellow-bg p-3 text-[15px] text-[#713f12]">
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          {profile.capacityConstraint}
+        </p>
+      )}
       <div className="space-y-4">
         {bars.map((b) => (
           <div key={b.label}>

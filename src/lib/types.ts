@@ -252,4 +252,11 @@ export interface RiskProfileResult {
   capacityConstraint: string;
   consistencyWarning: string | null;
   gapInsight: string;
+  /**
+   * False when the submission carried none of the facts capacity is built from
+   * (age, occupation, income, expenses, emergency fund, dependents) — a
+   * risk-only questionnaire. Capacity is then not a measurement, so the report
+   * shows tolerance alone. Absent or true means capacity was assessed.
+   */
+  capacityAssessed?: boolean;
 }
