@@ -2,6 +2,7 @@ import { AlertTriangle, CircleAlert } from "lucide-react";
 import { cn, formatINR, formatINRShort, calculateAge } from "@/lib/utils";
 import { riskBand } from "@/lib/risk";
 import type { AnalysisResult, HealthMetricResult, RiskProfileResult } from "@/lib/types";
+import { EXPERIENCE_LEVELS, INVESTMENT_CLASSES } from "@/lib/types";
 import type { SanityFlag } from "@/lib/sanity";
 import { RISK_QUESTIONS, RISK_Q15, describeRiskAnswer } from "@/config/questions";
 
@@ -261,6 +262,21 @@ export function ClientAnswers({ sub }: { sub: any }) {
       return null;
     }
   };
+  const experienceSummary = (() => {
+    try {
+      const levels = (typeof sub.investmentExperienceLevels === "string"
+        ? JSON.parse(sub.investmentExperienceLevels)
+        : sub.investmentExperienceLevels) as Record<string, string> | null;
+      if (!levels) return null;
+      const labelFor = (id: string) => EXPERIENCE_LEVELS.find((l) => l.id === id)?.label ?? id;
+      const parts = INVESTMENT_CLASSES.filter((c) => levels[c.id] && levels[c.id] !== "never").map(
+        (c) => `${c.label} (${labelFor(levels[c.id])})`,
+      );
+      return parts.length ? parts.join(", ") : "None of the listed asset classes";
+    } catch {
+      return null;
+    }
+  })();
   const age = calculateAge(sub.dateOfBirth);
   const otherIncome = (() => {
     try {
@@ -278,6 +294,7 @@ export function ClientAnswers({ sub }: { sub: any }) {
         ["Name", sub.fullName],
         ["Mobile", sub.mobile],
         ["Email", sub.email],
+        ["Investment experience", experienceSummary ?? list(sub.investmentExperience)],
         ["City", sub.city],
         ["Date of birth", sub.dateOfBirth ? `${sub.dateOfBirth}${age !== null ? ` (age ${age})` : ""}` : null],
         ["Marital status", sub.maritalStatus],

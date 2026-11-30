@@ -16,6 +16,7 @@ import {
   SectionGoals,
   SectionIncome,
   SectionInsurance,
+  SectionInvestmentExperience,
   SectionLiabilities,
   SectionPersonal,
   SectionRisk,
@@ -323,6 +324,7 @@ export function IntakeForm({ token, initial }: { token: string; initial: FormDat
 
         <div className="mt-6 rounded-xl border border-brand-border bg-white p-4 shadow-[0_1px_2px_rgba(27,36,51,0.06)] sm:p-7">
           {current.id === "whoyouare" && <SectionWhoYouAre data={data} update={update} errors={errors} />}
+          {current.id === "experience" && <SectionInvestmentExperience data={data} update={update} />}
           {current.id === "personal" && <SectionPersonal data={data} update={update} errors={errors} />}
           {current.id === "income" && <SectionIncome data={data} update={update} />}
           {current.id === "assets" && <SectionAssets data={data} update={update} />}

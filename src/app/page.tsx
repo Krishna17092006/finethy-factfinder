@@ -17,6 +17,7 @@ const FULL_TOPICS = [
 
 const RISK_TOPICS = [
   { title: "Who you are", detail: "Just your name, so we know whose answers these are" },
+  { title: "Your investment experience", detail: "What you've invested in before, and how much" },
   { title: "How you think about money", detail: "14 quick multiple-choice questions" },
   { title: "Wrap-up", detail: "Anything you want to talk about" },
 ];

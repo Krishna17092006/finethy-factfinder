@@ -75,6 +75,18 @@ const FULL_STEPS: StepDef[] = [
  */
 const RISK_ONLY_STEPS: StepDef[] = [
   { id: "whoyouare", title: "Who you are", isComplete: (d) => answered(d.fullName) },
+  {
+    id: "experience",
+    title: "Your investment experience",
+    // Optional: a ✓ once at least one asset class has been answered.
+    isComplete: (d) => {
+      try {
+        return Object.keys(JSON.parse(d.investmentExperienceLevels || "{}")).length > 0;
+      } catch {
+        return false;
+      }
+    },
+  },
   ...FULL_STEPS.filter((s) => s.id.startsWith("risk")),
   FULL_STEPS[FULL_STEPS.length - 1],
 ];
